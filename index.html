@@ -64,8 +64,8 @@ h2{margin:0 0 10px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;
 <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 <script>
 const PC={red:"#ff3b4e",orange:"#ff9a3d",yellow:"#f2c94c"},$=id=>document.getElementById(id),dr=$("dr");
-const CAUSE={medical:"Medical emergency",trapped:"Trapped, cannot evacuate",supplies:"Needs food / water supplies"};
-const MSGT={1:"Needs medical help",2:"Trapped, cannot move",3:"Needs food and water"},KIDX=["medical","trapped","supplies"],KW={medical:45,trapped:40,supplies:20};
+const CAUSE={medical:"Medical emergency",trapped:"Trapped, cannot evacuate",supplies:"Needs food / water supplies",fall:"Unusual movement / Sudden fall"};
+const MSGT={1:"Needs medical help",2:"Trapped, cannot move",3:"Needs food and water"},KIDX=["medical","trapped","supplies","fall"],KW={medical:45,trapped:40,supplies:20,fall:50};
 let O={lat:10.0,lon:76.3};try{O=JSON.parse(localStorage.getItem("origin"))||O}catch(e){}
 const fmt=(a,b)=>a.toFixed(6)+", "+b.toFixed(6),T0=Date.now();
 const map=L.map("map",{zoomControl:false}).setView([O.lat,O.lon],16),OSM="https://tile.openstreetmap.org/{z}/{x}/{y}.png";

@@ -58,7 +58,7 @@ button.on{background:var(--gr);border-color:var(--gr);color:#04141a}button.red{b
 <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),TOPIC="floodlink/xfactor2026";
-const CAUSE={medical:"Medical emergency",trapped:"Trapped, cannot evacuate",supplies:"Needs food / water supplies"};
+const CAUSE={medical:"Medical emergency",trapped:"Trapped, cannot evacuate",supplies:"Needs food / water supplies",fall:"Unusual movement / Sudden fall"};
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let tid=parseInt(new URLSearchParams(location.search).get("id"))||parseInt(localStorage.getItem("fl_tid"))||0;
 let mq=null,state=null,map=null,layer=null,lastDisp="";
