@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Gods Hand | Gateway Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+
+:root{--g:rgba(8,13,22,.82);--bd:rgba(34,211,238,.22);--tx:#e6f1f7;--mut:#7f95a6;--cy:#22d3ee;--rd:#ff3b4e;--or:#ff9a3d;--yl:#f2c94c;--gr:#34d399}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{font:13px/1.45 system-ui,Segoe UI,sans-serif;color:var(--tx);background:#05080d;overflow:hidden}
+#map{position:absolute;inset:0}.dark-tiles{filter:invert(1) hue-rotate(185deg) brightness(.85) contrast(.95) saturate(.6)}
+.fx{position:absolute;inset:0;z-index:500;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(2,6,12,.75)),repeating-linear-gradient(0deg,rgba(34,211,238,.035) 0 1px,transparent 1px 4px)}
+.glass{position:absolute;z-index:1000;background:var(--g);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--bd);border-radius:14px;box-shadow:0 0 28px rgba(34,211,238,.08),0 12px 40px rgba(0,0,0,.55)}
+.top{top:12px;left:12px;right:12px;display:flex;align-items:center;gap:12px;padding:9px 14px;flex-wrap:wrap}
+.brand{font-weight:800;letter-spacing:.16em;font-size:14px;color:var(--cy);text-shadow:0 0 14px rgba(34,211,238,.6)}.brand small{display:block;color:var(--mut);letter-spacing:.14em;font-size:9.5px;font-weight:600}
+.seg{display:flex;border:1px solid var(--bd);border-radius:10px;overflow:hidden}.seg button{border:0;border-radius:0}
+button{font:600 11.5px system-ui;letter-spacing:.07em;text-transform:uppercase;color:var(--tx);background:rgba(34,211,238,.07);border:1px solid var(--bd);border-radius:9px;padding:8px 13px;cursor:pointer}
+button:hover{background:rgba(34,211,238,.18)}button.on{background:var(--cy);color:#04141a}button.red{background:var(--rd);border-color:var(--rd);color:#fff}
+.badge{background:var(--rd);color:#fff;border-radius:99px;padding:1px 7px;margin-left:6px;font-size:11px}
+.chips{display:flex;gap:7px;margin-left:auto;flex-wrap:wrap}.chip{padding:3px 11px;border-left:2px solid var(--cy)}.chip b{display:block;font-size:17px;line-height:1.1}.chip span{font-size:9.5px;color:var(--mut);letter-spacing:.1em;text-transform:uppercase}
+.clock{font:600 13px ui-monospace,Menlo,monospace;color:var(--cy)}
+.bottom{left:50%;transform:translateX(-50%);bottom:12px;width:min(720px,calc(100% - 24px));padding:9px 14px;display:flex;gap:10px;align-items:center}
+input[type=range]{flex:1;accent-color:var(--cy)}.mono{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--mut)}
+.drawer{top:72px;bottom:72px;right:12px;width:370px;overflow:auto;padding:14px;transform:translateX(110%);transition:transform .35s cubic-bezier(.2,.8,.2,1);z-index:1200}.drawer.open{transform:none}
+h2{margin:0 0 10px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--cy);display:flex;justify-content:space-between;align-items:center}
+.row{display:grid;grid-template-columns:26px 1fr auto;gap:10px;padding:10px;border:1px solid var(--bd);border-radius:11px;margin-bottom:8px;cursor:pointer;background:rgba(255,255,255,.025)}.row:hover{background:rgba(34,211,238,.1)}
+.rk{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-weight:800;font-size:12px;color:#fff}
+.bar{height:4px;border-radius:9px;background:rgba(255,255,255,.1);margin-top:6px;overflow:hidden}.bar i{display:block;height:100%}
+.card{top:72px;left:12px;bottom:72px;width:380px;overflow:auto;padding:0;transform:translateX(-110%);transition:transform .4s cubic-bezier(.2,.8,.2,1)}.card.open{transform:none}
+.ch{padding:14px 16px;border-bottom:1px solid var(--bd);background:linear-gradient(135deg,rgba(255,59,78,.28),transparent)}
+.ch .al{font:800 10.5px system-ui;letter-spacing:.2em;color:var(--rd);display:flex;gap:8px;align-items:center}.ch .al:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--rd);animation:bl 1s infinite}@keyframes bl{50%{opacity:.2}}
+.ch h3{margin:6px 0 2px;font-size:20px}.sec{padding:12px 16px;border-bottom:1px solid var(--bd)}.sec h4{margin:0 0 8px;font-size:10px;letter-spacing:.16em;color:var(--mut);text-transform:uppercase}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.kv span:first-child{color:var(--mut)}.kv span:last-child{text-align:right;font-weight:600}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700;margin:2px 4px 2px 0;border:1px solid}
+.pri{float:right;font:800 26px ui-monospace,monospace}.x{position:absolute;top:10px;right:12px;padding:3px 9px}
+.pin{position:relative;width:34px;height:34px}.pin i{position:absolute;inset:0;background:var(--c);border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 0 20px var(--c)}.pin b{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;color:#fff;z-index:2;padding-bottom:3px}
+.pin u{position:absolute;left:-8px;top:6px;width:50px;height:50px;border-radius:50%;border:2px solid var(--c);animation:pu 1.8s infinite;opacity:0}@keyframes pu{0%{transform:scale(.3);opacity:.9}100%{transform:scale(1.5);opacity:0}}
+.nd{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 10.5px system-ui;border:2px solid #04141a;box-shadow:0 0 12px currentColor}
+.toast{position:absolute;z-index:1500;top:76px;left:50%;transform:translate(-50%,-30px);opacity:0;background:var(--rd);padding:10px 22px;border-radius:12px;font-weight:800;letter-spacing:.12em;box-shadow:0 0 40px rgba(255,59,78,.7);transition:.35s;pointer-events:none}.toast.on{opacity:1;transform:translate(-50%,0)}
+.loc{top:72px;right:12px;width:280px;padding:14px;display:none;z-index:1300}.loc.on{display:block}.loc input{width:100%;margin:4px 0 8px;padding:8px;border-radius:8px;border:1px solid var(--bd);background:rgba(255,255,255,.06);color:var(--tx)}
+.coord{right:12px;bottom:72px;padding:6px 11px;font:11px ui-monospace,monospace;color:var(--mut)}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#0a1220;color:var(--tx);border:1px solid var(--bd)}.leaflet-control-layers,.leaflet-bar a{background:#0a1220!important;color:var(--tx)!important;border-color:var(--bd)!important}
+@media(max-width:900px){.card{width:auto;right:12px;top:auto;height:55%}.drawer{width:auto;left:12px}.coord{display:none}}
+
+.livetag{color:var(--gr)!important}.empty{left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 26px;text-align:center;pointer-events:none}.empty b{display:block;letter-spacing:.16em;color:var(--cy);margin-bottom:4px}
+.gwm{width:30px;height:30px;border-radius:8px;background:#0a1220;border:2px solid var(--cy);color:var(--cy);display:grid;place-items:center;font:800 10px system-ui;box-shadow:0 0 16px var(--cy)}
+.tm{width:30px;height:30px;border-radius:50%;background:#0a1220;border:2px solid var(--tc,#a78bfa);color:var(--tc,#a78bfa);display:grid;place-items:center;font:800 10px system-ui;box-shadow:0 0 14px var(--tc,#a78bfa)}.tm.off{opacity:.45;border-style:dashed;box-shadow:none}
+.tbox{border:1px solid var(--bd);border-radius:11px;padding:10px;margin-bottom:10px;background:rgba(255,255,255,.025)}
+.tbox .row2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}.tbox input{width:100%;padding:5px 7px;border-radius:7px;border:1px solid var(--bd);background:rgba(255,255,255,.06);color:var(--tx);font:11.5px ui-monospace,Menlo,monospace}
+.asg{font:700 10.5px ui-monospace,Menlo,monospace;padding:2px 7px;border-radius:6px;display:inline-block;margin-top:4px}.asg.ok{background:rgba(52,211,153,.15);color:var(--gr);border:1px solid rgba(52,211,153,.35)}.asg.no{background:rgba(255,59,78,.18);color:var(--rd);border:1px solid rgba(255,59,78,.45)}
+.mesh-flow{animation:mflow .7s linear infinite;filter:drop-shadow(0 0 6px currentColor)}@keyframes mflow{to{stroke-dashoffset:-36}}
+</style></head><body>
+<div id="map"></div><div class="fx"></div><div class="toast" id="toast"></div>
+<div class="glass top"><div class="brand">GODS HAND<small>SOS MESH GATEWAY DASHBOARD</small></div>
+<button id="qb" class="red">Priority queue<span class="badge" id="qn">0</span></button>
+<div class="chips"><div class="chip"><b id="s1">0</b><span>Active SOS</span></div><div class="chip"><b id="s3" style="color:var(--rd)">0</b><span>Critical</span></div><div class="chip"><b id="s4" style="color:var(--gr)">0</b><span>Dispatch</span></div></div>
+<button id="gwb">Connect gateway</button><button id="resb">Rescue Teams</button><button id="clr">Clear all</button><button id="locb">Location</button><button id="meshb">Block N2 Direct</button>
+<div class="mono" id="sync" title="Cloud sync to Team phones via MQTT">Cloud: connecting...</div><div class="mono" title="Radio link is emulated over ESP-NOW">LoRa 433 MHz &middot; emulated &middot; rx <b id="lrn">0</b></div><div class="clock" id="clk"></div></div>
+<div class="glass card" id="card"></div>
+<aside class="glass drawer" id="dr"><h2>SOS queue &middot; by priority <button onclick="dr.classList.remove('open')">Close</button></h2><div id="ql"></div></aside>
+<aside class="glass drawer" id="res"><h2>Rescue Resource Assignment <button onclick="res.classList.remove('open')">Close</button></h2><div style="display:flex;gap:6px;margin-bottom:10px"><button class="on" id="demo3" style="flex:1">Demo: 3 SOS Clusters</button></div><div id="teams"></div><h2 style="margin-top:8px">Live Assignments</h2><div id="asgl"></div></aside>
+<div class="glass loc" id="loc"><h2>Map centre</h2><label class="mono">Latitude</label><input id="lat"><label class="mono">Longitude</label><input id="lon"><div style="display:flex;gap:8px"><button class="on" id="apply">Apply</button><button id="me">My location</button></div></div>
+<div class="glass empty" id="empty"><b>NO ACTIVE SOS</b><span class="mono" id="emsg">Connect the gateway, then hold a node button for 3 s</span></div>
+<div class="glass coord" id="cur">cursor</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<script>
+const PC={red:"#ff3b4e",orange:"#ff9a3d",yellow:"#f2c94c"},$=id=>document.getElementById(id),dr=$("dr");
+const CAUSE={medical:"Medical emergency",trapped:"Trapped, cannot evacuate",supplies:"Needs food / water supplies"};
+const MSGT={1:"Needs medical help",2:"Trapped, cannot move",3:"Needs food and water"},KIDX=["medical","trapped","supplies"],KW={medical:45,trapped:40,supplies:20};
+let O={lat:10.0,lon:76.3};try{O=JSON.parse(localStorage.getItem("origin"))||O}catch(e){}
+const fmt=(a,b)=>a.toFixed(6)+", "+b.toFixed(6),T0=Date.now();
+const map=L.map("map",{zoomControl:false}).setView([O.lat,O.lon],16),OSM="https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const tl={"Dark":L.tileLayer(OSM,{maxZoom:19,className:"dark-tiles",attribution:"© OpenStreetMap"}),"Streets":L.tileLayer(OSM,{maxZoom:19,attribution:"© OpenStreetMap"}),"Satellite":L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Esri"})};
+tl.Dark.addTo(map);L.control.layers(tl,null,{position:"topright"}).addTo(map);L.control.zoom({position:"topright"}).addTo(map);L.control.scale({imperial:false}).addTo(map);
+map.on("mousemove",e=>$("cur").textContent=e.latlng.lat.toFixed(6)+"  "+e.latlng.lng.toFixed(6));
+const G=L.layerGroup().addTo(map);
+let PROF={},GW=null,gwFlew=false,sos=[],cur=null,lrN=0,gwWriter=null,blockN2=false,pickTeam=null;const cancelled=new Set();
+let TEAMS=[{id:1,name:"Team Alpha",lat:13.133200,lon:77.566500,cap:2,avail:true,col:"#a78bfa"},{id:2,name:"Team Bravo",lat:13.136200,lon:77.571500,cap:1,avail:true,col:"#38bdf8"}];
+function distM(a,b,c,d){const R=6371000,r=Math.PI/180,dl=(c-a)*r,dn=(d-b)*r,x=Math.sin(dl/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(dn/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(x)))}
+function assignTeams(){TEAMS.forEach(t=>{t.rem=t.avail?Math.max(0,parseInt(t.cap)||0):0;t.assigned=[]});const ord=[...sos].sort((a,b)=>b.priority-a.priority);ord.forEach(q=>{let best=null,bestD=1e12;TEAMS.forEach(t=>{if(!t.avail||t.rem<=0)return;const d=distM(t.lat,t.lon,q.lat,q.lon);if(d<bestD){bestD=d;best=t}});if(best){best.rem--;best.assigned.push({id:q.id,node:q.node,dist:bestD,pri:q.priority});q.teamId=best.id;q.teamName=best.name;q.teamDist=bestD;q.teamCol=best.col}else{q.teamId=null;q.teamName=null;q.teamDist=null}})}
+function renderTeamsUI(){$("teams").innerHTML=TEAMS.map(t=>`<div class="tbox" style="border-color:${t.avail?t.col:'rgba(255,59,78,.45)'}"><div style="display:flex;justify-content:space-between;align-items:center"><b style="color:${t.col}">T${t.id} &middot; ${esc(t.name)}</b><button class="${t.avail?'on':'red'}" style="padding:4px 9px;font-size:10px" onclick="toggleTeam(${t.id})">${t.avail?'Available':'Unavailable'}</button></div><div class="row2"><div><span class="mono">Lat</span><input type="number" step="0.0001" value="${t.lat.toFixed(6)}" onchange="setTeam(${t.id},'lat',this.value)"></div><div><span class="mono">Lon</span><input type="number" step="0.0001" value="${t.lon.toFixed(6)}" onchange="setTeam(${t.id},'lon',this.value)"></div></div><div class="row2" style="align-items:end"><div><span class="mono">Capacity</span><input type="number" min="0" max="10" value="${t.cap}" onchange="setTeam(${t.id},'cap',this.value)"></div><button style="padding:6px;font-size:10px" onclick="pickTeam=${t.id};flash('Click on the map to place ${esc(t.name)}','${t.col}')">${pickTeam===t.id?'Click map...':'Pick on map'}</button></div><div class="mono">Used: ${t.assigned.length} / ${t.avail?t.cap:0} slots</div></div>`).join("");
+const un=sos.filter(q=>!q.teamId);$("asgl").innerHTML=(sos.length?sos.map(q=>`<div class="tbox" style="padding:8px 10px;margin-bottom:6px"><div style="display:flex;justify-content:space-between"><b>${esc(reg(q.node).name)}</b><span class="mono" style="color:${PC[q.color]}">PRI ${q.priority}</span></div><div class="mono">${q.id} &middot; ${CAUSE[q.kind]||q.kind}</div>${q.teamId?`<span class="asg ok">ASSIGNED &rarr; ${esc(q.teamName)} (${q.teamDist} m)</span>`:`<span class="asg no">UNASSIGNED &middot; NO CAPACITY / TEAM</span>`}</div>`).join(""):'<div class="mono">No active SOS clusters</div>')+(un.length?`<div class="mono" style="color:var(--rd);margin-top:6px">! ${un.length} unassigned SOS cluster(s)</div>`:"")}
+window.toggleTeam=id=>{const t=TEAMS.find(x=>x.id===id);if(!t)return;t.avail=!t.avail;render();flash(t.name+(t.avail?" is now AVAILABLE":" marked UNAVAILABLE · Reassigned"),t.avail?"#34d399":"#ff9a3d")};
+window.setTeam=(id,k,v)=>{const t=TEAMS.find(x=>x.id===id);if(!t)return;if(k==="cap")t.cap=Math.max(0,parseInt(v)||0);else t[k]=parseFloat(v)||t[k];render()};
+const ico=(h,s,a)=>L.divIcon({className:"",html:h,iconSize:[s,s],iconAnchor:a||[s/2,s/2]});
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),reg=n=>PROF[n]||{name:"Unknown (node "+n+")",serial:"-",age:"-",sex:"",blood:"-",notes:"-",phone:"-",address:"-",contact:"-"},age=q=>Math.floor((Date.now()-q.t0)/1000),bat=b=>b>=60?["Good","#34d399"]:b>=30?["Fair","#f2c94c"]:b>=15?["Low","#ff9a3d"]:["Critical","#ff3b4e"];
+function score(q){let p=(KW[q.kind]||30)+q.flags.length*10+Math.min(q.presses,3)*5+(q.battery<15?10:q.battery<30?5:0);p=Math.min(99,Math.round(p*10)/10);q.priority=p;q.color=p>=80?"red":p>=50?"orange":"yellow";q.decision=p>=80?"DISPATCH":p>=50?"PRIORITY":"MONITOR"}
+function flash(t,c){const e=$("toast");e.textContent=t;e.style.background=c||"";e.classList.add("on");clearTimeout(flash.h);flash.h=setTimeout(()=>{e.classList.remove("on");e.style.background=""},2800)}
+function beep(){try{const a=new AudioContext(),o=a.createOscillator();o.frequency.value=880;o.connect(a.destination);o.start();o.stop(a.currentTime+.25)}catch(x){}}
+function showCard(n){cur=n;const q=sos.find(s=>s.node===n);if(!q)return;const r=reg(n),[bl,bc]=bat(q.battery),a=age(q);
+$("card").innerHTML=`<div class="ch"><button class="x" onclick="cur=null;card.classList.remove('open')">✕</button><div class="al">SOS · ${q.decision}</div><h3>${esc(r.name)}<span class="pri" style="color:${PC[q.color]}">${q.priority}</span></h3><div class="mono">SOS ID · ${q.id} · PRIORITY ${q.color.toUpperCase()}</div></div>
+<div class="sec"><h4>Cause of SOS</h4><div style="font-size:15px;font-weight:700;margin-bottom:6px">${CAUSE[q.kind]||q.kind}</div>${q.flags.map(x=>`<span class="tag" style="color:var(--or)">${x}</span>`).join("")}<span class="tag" style="color:var(--cy)">presses ${q.presses}</span>${q.msgs.map(x=>`<div class="mono" style="margin-top:6px;color:var(--or)">+${x.t}s · ${x.text}</div>`).join("")}</div>
+<div class="sec"><h4>Person details</h4><div class="kv"><span>Name</span><span>${esc(r.name)}</span></div><div class="kv"><span>Age / sex</span><span>${esc(r.age)} ${esc(r.sex)}</span></div><div class="kv"><span>Blood group</span><span>${esc(r.blood)}</span></div><div class="kv"><span>Medical notes</span><span>${esc(r.notes)}</span></div><div class="kv"><span>Phone</span><span>${esc(r.phone)}</span></div><div class="kv"><span>Address</span><span>${esc(r.address)}</span></div><div class="kv"><span>Emergency contact</span><span>${esc(r.contact)}</span></div></div>
+<div class="sec"><h4>Hardware device</h4><div class="kv"><span>Serial no.</span><span class="mono" style="color:var(--cy)">${esc(r.serial)}</span></div><div class="kv"><span>Node ID</span><span>#${n}</span></div><div class="kv"><span>Radio link</span><span class="mono">LoRa 433 MHz (emulated) · ${(blockN2&&q.via)?'<b style="color:var(--gr)">relayed via Node 1 (mesh)</b>':'direct to gateway'}</span></div><div class="kv"><span>Battery</span><span style="color:${bc}">${q.battery}% · ${bl}</span></div><div class="bar"><i style="width:${q.battery}%;background:${bc}"></i></div></div>
+<div class="sec"><h4>Location</h4><div class="kv"><span>Latitude</span><span class="mono">${q.lat.toFixed(6)}</span></div><div class="kv"><span>Longitude</span><span class="mono">${q.lon.toFixed(6)}</span></div><div class="kv"><span>Position</span><span>${q.trusted?"Valid fix":"Fixed / last known position"}</span></div></div>
+<div class="sec"><h4>Timing</h4><div class="kv"><span>Received at</span><span class="mono">${new Date(q.t0).toLocaleTimeString("en-GB")}</span></div><div class="kv"><span>Elapsed</span><span>${Math.floor(a/60)} min ${a%60} s</span></div></div>
+<div class="sec"><h4>Rescue Assignment</h4><div class="kv"><span>Status</span><span>${q.teamId?`<b style="color:var(--gr)">${esc(q.teamName)}</b>`:'<b style="color:var(--rd)">UNASSIGNED</b>'}</span></div>${q.teamId?`<div class="kv"><span>Straight-line dist</span><span class="mono">${q.teamDist} m</span></div>`:""}</div>
+<div class="sec" style="display:flex;gap:8px"><button class="red" onclick="dispatchSos(${q.node})">${q.dispatched?'Dispatched ✓':'Dispatch'}</button><button onclick="map.flyTo([${q.lat},${q.lon}],18)">Locate</button></div>`;$("card").classList.add("open")}
+function fly(n){const q=sos.find(s=>s.node===n);if(q){map.flyTo([q.lat,q.lon],17,{duration:1.2});showCard(n)}}
+function render(){assignTeams();G.clearLayers();
+if(GW)L.marker([GW.lat,GW.lon],{icon:ico('<div class="gwm">GW</div>',30),zIndexOffset:500}).bindTooltip("Gateway",{direction:"top",offset:[0,-16]}).addTo(G);
+TEAMS.forEach(t=>{L.marker([t.lat,t.lon],{icon:ico(`<div class="tm ${t.avail?'':'off'}" style="--tc:${t.col}">T${t.id}</div>`,30),zIndexOffset:750}).bindTooltip(`${t.name} (${t.avail?'Cap '+t.cap:'Unavailable'})`,{direction:"top",offset:[0,-16]}).addTo(G)});
+sos.forEach(q=>{const col=PC[q.color];
+if(GW){if(blockN2&&q.via){const n1=sos.find(s=>s.node===1)||{lat:GW.lat+0.0035,lon:GW.lon-0.0030};if(!sos.some(s=>s.node===1))L.marker([n1.lat,n1.lon],{icon:ico('<div class="nd" style="background:#34d399;color:#04141a">N1</div>',24),zIndexOffset:600}).bindTooltip("Node 1 (Mesh Relay)",{direction:"top",offset:[0,-14]}).addTo(G);L.polyline([[q.lat,q.lon],[n1.lat,n1.lon],[GW.lat,GW.lon]],{color:"#34d399",weight:3.5,opacity:.9,dashArray:"10 8",className:"mesh-flow"}).addTo(G)}else{L.polyline([[q.lat,q.lon],[GW.lat,GW.lon]],{color:"#22d3ee",weight:2,opacity:.55,dashArray:"6 8",className:"mesh-flow"}).addTo(G)}}
+if(q.teamId){const tm=TEAMS.find(x=>x.id===q.teamId);if(tm)L.polyline([[tm.lat,tm.lon],[q.lat,q.lon]],{color:tm.col,weight:2.5,opacity:.85,dashArray:"4 6"}).addTo(G)}
+L.marker([q.lat,q.lon],{icon:ico(`<div class="pin" style="--c:${col}"><u></u><i></i><b>${Math.round(q.priority)}</b></div>`,34,[17,34]),zIndexOffset:900}).on("click",()=>fly(q.node)).bindTooltip(esc(reg(q.node).name)+(q.teamName?" · "+q.teamName:" · UNASSIGNED"),{direction:"top",offset:[0,-34]}).addTo(G)});
+$("s1").textContent=sos.length;$("s3").textContent=sos.filter(q=>q.priority>=80).length;$("s4").textContent=sos.filter(q=>q.teamId).length;$("qn").textContent=sos.length;
+$("empty").style.display=sos.length?"none":"block";
+$("ql").innerHTML=sos.length?sos.map((q,k)=>{const r=reg(q.node),[bl,bc]=bat(q.battery),a=age(q);return `<div class="row" onclick="fly(${q.node});dr.classList.remove('open')"><div class="rk" style="background:${PC[q.color]}">${k+1}</div><div><b>${esc(r.name)}</b><div class="mono">${q.id} &middot; ${esc(r.serial)}</div><div class="mono">${CAUSE[q.kind]||q.kind} &middot; <span style="color:${bc}">${q.battery}%</span> &middot; ${Math.floor(a/60)}m ${a%60}s</div><span class="asg ${q.teamId?'ok':'no'}">${q.teamId?esc(q.teamName)+' · '+q.teamDist+'m':'UNASSIGNED'}</span><div class="bar"><i style="width:${q.priority}%;background:${PC[q.color]}"></i></div></div><div style="font:800 17px ui-monospace,monospace;color:${PC[q.color]}">${Math.round(q.priority)}</div></div>`}).join(""):'<div class="mono">No active SOS</div>';
+renderTeamsUI();publishTeams();
+if(cur!==null){if(sos.some(s=>s.node===cur))showCard(cur);else{cur=null;$("card").classList.remove("open")}}}
+window.onGateway=function(m){
+if(m.type==="gateway"){if(isFinite(m.lat)&&isFinite(m.lon)){GW={lat:+m.lat,lon:+m.lon};if(!gwFlew){gwFlew=true;map.setView([GW.lat,GW.lon],17)}render()}return true}
+const node=+m.node;if(!(node>=1&&node<=99))return false;
+if(m.type==="profile"){PROF[node]={serial:String(m.serial||""),name:String(m.name||""),age:m.age,sex:String(m.sex||""),blood:String(m.blood||""),phone:String(m.phone||""),address:String(m.address||""),notes:String(m.notes||""),contact:String(m.contact||"")};lrN++;$("lrn").textContent=lrN;render();return true}
+if(m.rssi!==undefined||m.fix!==undefined){lrN++;$("lrn").textContent=lrN}
+const type=m.type||"sos";let q=sos.find(s=>s.node===node);
+if(type==="cancel"){if(q){cancelled.add(q.id);sos=sos.filter(s=>s!==q);flash("CANCELLED · "+reg(node).name.toUpperCase()+" · "+q.id,"#34d399")}render();return true}
+if(m.id&&cancelled.has(m.id))return true;
+let isNew=false;
+if(!q||(type==="sos"&&m.id&&q.id!==m.id)){q={node,id:m.id||("EV-"+node),kind:KIDX.includes(m.kind)?m.kind:"medical",flags:m.flags||[],presses:1,t0:Date.now(),msgs:[],battery:100};sos=sos.filter(s=>s.node!==node);sos.push(q);isNew=true}
+if(type==="update"&&m.msg&&!q.msgs.some(x=>x.n===m.n)){if(KIDX.includes(m.kind))q.kind=m.kind;q.msgs.push({n:m.n,t:Math.floor((Date.now()-q.t0)/1000),text:MSGT[m.msg]||"Update"});flash("UPDATE · "+reg(node).name.toUpperCase()+" · "+(MSGT[m.msg]||"Update"),"#ff9a3d")}
+q.presses=Math.max(q.presses,(m.n||0)+1);if(m.battery!=null)q.battery=Math.round(m.battery);q.via=m.via||0;
+const f=m.fix|0;if(m.lat!=null&&f>0){q.lat=m.lat;q.lon=m.lon;q.trusted=f===1}else{q.lat=O.lat;q.lon=O.lon;q.trusted=false}
+score(q);sos.sort((a,b)=>b.priority-a.priority);render();
+if(isNew){flash("NEW SOS · "+reg(node).name.toUpperCase());beep();fly(node)}return true};
+setInterval(()=>{$("clk").textContent=new Date().toLocaleTimeString("en-GB");if(sos.length)render()},1000);
+$("gwb").onclick=async()=>{if(!navigator.serial){alert("Web Serial needs Chrome or Edge");return}
+let port;try{port=await navigator.serial.requestPort();await port.open({baudRate:115200});gwWriter=port.writable.getWriter()}catch(e){alert("Could not open the port: "+e.message+"\nClose Arduino Serial Monitor and try again.");$("gwb").textContent="Connect gateway";$("gwb").classList.remove("on");return}
+$("gwb").classList.add("on");$("emsg").textContent="Gateway connected. Waiting for a node SOS";let nL=0,nOk=0,nBad=0;const upd=()=>{$("gwb").textContent="Gateway connected | lines "+nL+" | ok "+nOk+" | bad "+nBad};upd();
+try{const dec=new TextDecoderStream();port.readable.pipeTo(dec.writable);const rd=dec.readable.getReader();let buf="";
+while(true){const{value,done}=await rd.read();if(done)break;buf+=value;let k;while((k=buf.indexOf("\n"))>=0){const line=buf.slice(0,k).trim();buf=buf.slice(k+1);if(!line)continue;nL++;console.log("[gateway]",line);
+if(line[0]!=="{"){upd();continue}
+let m;try{m=JSON.parse(line)}catch(e){nBad++;console.error("bad JSON:",line);upd();continue}
+try{if(onGateway(m))nOk++}catch(e){nBad++;console.error("dashboard error:",e);flash("DASHBOARD ERROR: "+e.message,"#6b7280")}upd()}}}
+catch(e){gwWriter=null;alert("Serial connection lost: "+e.message);$("gwb").textContent="Connect gateway";$("gwb").classList.remove("on")}};
+$("clr").onclick=()=>{sos=[];cur=null;$("card").classList.remove("open");render()};
+$("qb").onclick=()=>{ $("res").classList.remove("open"); dr.classList.toggle("open"); };
+$("resb").onclick=()=>{ dr.classList.remove("open"); $("res").classList.toggle("open"); };
+map.on("click",e=>{if(!pickTeam)return;const t=TEAMS.find(x=>x.id===pickTeam);if(t){t.lat=e.latlng.lat;t.lon=e.latlng.lng;flash(t.name+" moved",t.col)}pickTeam=null;render()});
+$("demo3").onclick=()=>{const b=GW||{lat:13.134691,lon:77.568342};if(!GW){GW={lat:b.lat,lon:b.lon};map.setView([b.lat,b.lon],15)}const sim=[{node:11,name:"Cluster 1 (Ward 4)",kind:"medical",flags:["elderly","injured"],lat:b.lat+0.0028,lon:b.lon-0.0032,bat:14},{node:12,name:"Cluster 2 (Bridge)",kind:"trapped",flags:["child"],lat:b.lat+0.0042,lon:b.lon+0.0034,bat:45},{node:13,name:"Cluster 3 (School)",kind:"supplies",flags:[],lat:b.lat-0.0030,lon:b.lon+0.0018,bat:82}];sim.forEach(s=>{if(sos.some(q=>q.node===s.node))return;PROF[s.node]={serial:"SIM-"+s.node,name:s.name,age:"-",sex:"",blood:"-",phone:"-",address:"Simulated Cluster",notes:"X-Factor Demo",contact:"-"};const q={node:s.node,id:"EV-"+s.node+"-DEMO",kind:s.kind,flags:s.flags,presses:2,t0:Date.now(),msgs:[],battery:s.bat,lat:s.lat,lon:s.lon,trusted:true,via:0};score(q);sos.push(q)});render();flash("3 SOS CLUSTERS LOADED · ASSIGNMENTS OPTIMISED","#34d399")};
+$("locb").onclick=()=>{$("lat").value=O.lat;$("lon").value=O.lon;$("loc").classList.toggle("on")};
+$("apply").onclick=()=>{const a=parseFloat($("lat").value),b=parseFloat($("lon").value);if(isFinite(a)&&isFinite(b)&&Math.abs(a)<=90&&Math.abs(b)<=180){O={lat:a,lon:b};try{localStorage.setItem("origin",JSON.stringify(O))}catch(e){}map.setView([a,b],16);$("loc").classList.remove("on")}};
+$("me").onclick=()=>navigator.geolocation&&navigator.geolocation.getCurrentPosition(p=>{$("lat").value=p.coords.latitude.toFixed(6);$("lon").value=p.coords.longitude.toFixed(6)});
+$("meshb").onclick=async()=>{if(!gwWriter){alert("Connect gateway first");return}blockN2=!blockN2;await gwWriter.write(new TextEncoder().encode(blockN2?"1":"0"));$("meshb").textContent=blockN2?"N2 Direct: BLOCKED (Mesh)":"Block N2 Direct";$("meshb").classList.toggle("red",blockN2);flash(blockN2?"NODE 2 DIRECT BLOCKED · MESH VIA NODE 1":"NODE 2 DIRECT LINK RESTORED",blockN2?"#ff9a3d":"#34d399");render()};
+const TOPIC="floodlink/xfactor2026";let mq=null;
+function publishTeams(){if(!mq||!mq.connected)return;TEAMS.forEach(t=>{const list=sos.filter(q=>q.teamId===t.id).map(q=>({id:q.id,node:q.node,kind:q.kind,priority:q.priority,color:q.color,dist:q.teamDist,lat:q.lat,lon:q.lon,dispatched:!!q.dispatched,dispatchedAt:q.dispatchedAt||0,flags:q.flags,battery:q.battery,prof:reg(q.node)}));mq.publish(TOPIC+"/team/"+t.id,JSON.stringify({teamId:t.id,teamName:t.name,teamLat:t.lat,teamLon:t.lon,avail:t.avail,cap:t.cap,sos:list,ts:Date.now()}),{retain:true})})}
+window.dispatchSos=n=>{const q=sos.find(s=>s.node===n);if(!q)return;q.dispatched=true;q.dispatchedAt=Date.now();render();flash(q.teamName?"DISPATCHED TO "+q.teamName.toUpperCase():"DISPATCHED (NO TEAM ASSIGNED)",q.teamName?"#34d399":"#ff3b4e")};
+try{mq=mqtt.connect("wss://broker.hivemq.com:8884/mqtt");
+mq.on("connect",()=>{$("sync").innerHTML='<span style="color:var(--gr)">Cloud: LIVE</span>';mq.subscribe(TOPIC+"/team-status");mq.subscribe(TOPIC+"/node3");publishTeams()});
+mq.on("offline",()=>{$("sync").textContent="Cloud: offline"});
+mq.on("message",(tp,payload)=>{try{const d=JSON.parse(payload.toString());
+if(tp===TOPIC+"/team-status"){const t=TEAMS.find(x=>x.id===+d.teamId);if(t&&typeof d.avail==="boolean"&&t.avail!==d.avail){t.avail=d.avail;render();flash(t.name+(t.avail?" AVAILABLE (from phone)":" UNAVAILABLE (from phone) · Reassigned"),t.avail?"#34d399":"#ff9a3d")}}
+else if(tp===TOPIC+"/node3"){if(d.action==="cancel"){sos=sos.filter(s=>s.node!==3);render();flash("NODE 3 CANCELLED","#34d399");return}PROF[3]={serial:"PHN-03",name:d.name||"Phone Node 3",age:d.age||28,sex:d.sex||"M",blood:d.blood||"O+",phone:d.phone||"+91 98000 00003",address:d.address||"Mobile Simulator",notes:d.notes||"Triggered from Phone 3",contact:d.contact||"Control Room"};const q={node:3,id:"EV-03-PHN",kind:KIDX.includes(d.kind)?d.kind:"medical",flags:d.flags||["injured"],presses:1,t0:Date.now(),msgs:[],battery:d.battery||85,lat:+d.lat||13.131691,lon:+d.lon||77.570142,trusted:true,via:0};score(q);sos=sos.filter(s=>s.node!==3);sos.push(q);render();flash("NEW SOS · PHONE NODE 3");beep();fly(3)}
+}catch(e){console.error(e)}})}catch(e){$("sync").textContent="Cloud: off"}
+render();
+</script></body></html>

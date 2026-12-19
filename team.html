@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>FloodLink | Rescue Team App</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--bg:#05080d;--card:rgba(12,19,32,.92);--bd:rgba(34,211,238,.25);--tx:#e6f1f7;--mut:#7f95a6;--cy:#22d3ee;--rd:#ff3b4e;--or:#ff9a3d;--gr:#34d399}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--tx)}
+.wrap{max-width:520px;margin:0 auto;padding:12px}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 8px 28px rgba(0,0,0,.45)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.brand{font:800 15px system-ui;letter-spacing:.12em;color:var(--cy)}.mono{font:12px ui-monospace,Menlo,monospace;color:var(--mut)}
+button{font:700 12px system-ui;letter-spacing:.06em;text-transform:uppercase;color:var(--tx);background:rgba(34,211,238,.1);border:1px solid var(--bd);border-radius:10px;padding:10px 14px;cursor:pointer}
+button.on{background:var(--gr);border-color:var(--gr);color:#04141a}button.red{background:var(--rd);border-color:var(--rd);color:#fff}
+.login{min-height:85vh;display:flex;flex-direction:column;justify-content:center;gap:12px;text-align:center}
+.login button{padding:16px;font-size:15px}
+#tmap{height:240px;border-radius:12px;border:1px solid var(--bd);margin-bottom:12px}
+.dark-tiles{filter:invert(1) hue-rotate(185deg) brightness(.85) contrast(.95) saturate(.6)}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.05)}.kv span:first-child{color:var(--mut)}.kv span:last-child{font-weight:600;text-align:right}
+.pop{position:fixed;inset:0;z-index:2000;background:rgba(2,6,12,.82);display:none;align-items:center;justify-content:center;padding:16px}
+.pop.on{display:flex}
+.pop .inner{max-width:420px;width:100%;background:#0c1424;border:2px solid var(--rd);border-radius:16px;padding:18px;box-shadow:0 0 40px rgba(255,59,78,.55)}
+.al{font:800 11px system-ui;letter-spacing:.18em;color:var(--rd);margin-bottom:6px}
+.gmap{display:block;text-align:center;text-decoration:none;background:var(--cy);color:#04141a;font:800 13px system-ui;padding:11px;border-radius:10px;margin-top:10px;letter-spacing:.06em;text-transform:uppercase}
+</style></head><body>
+<div class="wrap" id="loginView" style="display:none">
+  <div class="login">
+    <div class="brand" style="font-size:20px">FLOODLINK · RESCUE TEAM</div>
+    <div class="mono">Select which rescue team is using this phone</div>
+    <button style="border-color:#a78bfa;color:#a78bfa" onclick="pickTeam(1)">Log in as Team Alpha (T1)</button>
+    <button style="border-color:#38bdf8;color:#38bdf8" onclick="pickTeam(2)">Log in as Team Bravo (T2)</button>
+  </div>
+</div>
+
+<div class="wrap" id="appView" style="display:none">
+  <div class="box top">
+    <div><div class="brand" id="tTitle">TEAM</div><div class="mono" id="cStat">Cloud: connecting...</div></div>
+    <div style="display:flex;gap:6px">
+      <button id="availBtn" class="on" onclick="toggleAvail()">Available</button>
+      <button onclick="switchTeam()" style="padding:8px 10px">Switch</button>
+    </div>
+  </div>
+  <div id="tmap"></div>
+  <div id="missionList"></div>
+</div>
+
+<div class="pop" id="pop">
+  <div class="inner">
+    <div class="al">NEW DISPATCH RECEIVED</div>
+    <h2 id="pName" style="margin:0 0 6px"></h2>
+    <div class="mono" id="pSub" style="margin-bottom:10px"></div>
+    <div id="pBody"></div>
+    <a id="pMap" class="gmap" target="_blank" rel="noopener">Open in Google Maps</a>
+    <button style="width:100%;margin-top:8px" onclick="$('pop').classList.remove('on')">View on Team Map</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),TOPIC="floodlink/xfactor2026";
+const CAUSE={medical:"Medical emergency",trapped:"Trapped, cannot evacuate",supplies:"Needs food / water supplies"};
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let tid=parseInt(new URLSearchParams(location.search).get("id"))||parseInt(localStorage.getItem("fl_tid"))||0;
+let mq=null,state=null,map=null,layer=null,lastDisp="";
+
+function beep(){try{const a=new AudioContext(),o=a.createOscillator();o.frequency.value=920;o.connect(a.destination);o.start();o.stop(a.currentTime+.3)}catch(e){}if(navigator.vibrate)navigator.vibrate([200,100,200])}
+window.pickTeam=id=>{tid=id;localStorage.setItem("fl_tid",id);startApp()};
+window.switchTeam=()=>{localStorage.removeItem("fl_tid");tid=0;if(mq)mq.end();location.search=""};
+window.toggleAvail=()=>{if(!mq||!mq.connected||!state)return;const next=!state.avail;state.avail=next;updateAvailBtn();mq.publish(TOPIC+"/team-status",JSON.stringify({teamId:tid,avail:next,ts:Date.now()}))};
+function updateAvailBtn(){const b=$("availBtn"),a=state?state.avail:true;b.textContent=a?"Available":"Unavailable";b.className=a?"on":"red"}
+
+function renderMission(){
+  if(!state)return;
+  $("tTitle").textContent="T"+state.teamId+" · "+state.teamName.toUpperCase();
+  updateAvailBtn();
+  if(map&&layer){
+    layer.clearLayers();
+    const pts=[[state.teamLat,state.teamLon]];
+    L.circleMarker([state.teamLat,state.teamLon],{radius:10,color:"#34d399",fillColor:"#34d399",fillOpacity:.9}).bindTooltip(state.teamName,{permanent:true,direction:"top"}).addTo(layer);
+    (state.sos||[]).forEach(q=>{
+      pts.push([q.lat,q.lon]);
+      L.polyline([[state.teamLat,state.teamLon],[q.lat,q.lon]],{color:"#ff3b4e",weight:3,dashArray:"6 6"}).addTo(layer);
+      L.circleMarker([q.lat,q.lon],{radius:11,color:"#ff3b4e",fillColor:"#ff3b4e",fillOpacity:.9}).bindTooltip((q.prof?.name||q.id)+" ("+q.dist+" m)",{permanent:true,direction:"top"}).addTo(layer);
+    });
+    if(pts.length>1)map.fitBounds(pts,{padding:[40,40]});else map.setView([state.teamLat,state.teamLon],15);
+  }
+  const list=state.sos||[];
+  if(!state.avail){$("missionList").innerHTML='<div class="box"><b style="color:var(--rd)">YOU ARE UNAVAILABLE</b><div class="mono">Your SOS assignments have been reassigned. Tap Unavailable above to go back online.</div></div>';return}
+  if(!list.length){$("missionList").innerHTML='<div class="box"><b>STANDING BY</b><div class="mono">Waiting for Rescue Assignment or Dispatch from Gateway Dashboard...</div></div>';return}
+  $("missionList").innerHTML=list.map(q=>{const p=q.prof||{};return `<div class="box" style="border-color:${q.dispatched?'var(--rd)':'var(--bd)'}">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <b style="font-size:16px">${esc(p.name||q.id)}</b>
+      <span class="mono" style="color:${q.dispatched?'var(--rd)':'var(--gr)'};font-weight:700">${q.dispatched?'DISPATCHED':'ASSIGNED'}</span>
+    </div>
+    <div class="kv"><span>Cause</span><span>${esc(CAUSE[q.kind]||q.kind)}</span></div>
+    <div class="kv"><span>Urgency / Dist</span><span>PRI ${q.priority} · ${q.dist} m</span></div>
+    <div class="kv"><span>Age / Blood</span><span>${esc(p.age)} ${esc(p.sex)} · ${esc(p.blood)}</span></div>
+    <div class="kv"><span>Medical notes</span><span>${esc(p.notes)}</span></div>
+    <div class="kv"><span>Phone</span><span>${esc(p.phone)}</span></div>
+    <div class="kv"><span>Address</span><span>${esc(p.address)}</span></div>
+    <div class="kv"><span>Coordinates</span><span class="mono">${q.lat.toFixed(6)}, ${q.lon.toFixed(6)}</span></div>
+    <a class="gmap" href="https://www.google.com/maps/dir/?api=1&destination=${q.lat},${q.lon}" target="_blank" rel="noopener">Open in Google Maps</a>
+  </div>`}).join("");
+
+  const disp=list.find(q=>q.dispatched);
+  if(disp){
+    const key=disp.id+"-"+(disp.dispatchedAt||1);
+    if(key!==lastDisp){
+      lastDisp=key;beep();
+      const p=disp.prof||{};
+      $("pName").textContent=p.name||disp.id;
+      $("pSub").textContent=`${CAUSE[disp.kind]||disp.kind} · PRI ${disp.priority} · ${disp.dist} m away`;
+      $("pBody").innerHTML=`<div class="kv"><span>Blood / Age</span><span>${esc(p.blood)} · ${esc(p.age)} ${esc(p.sex)}</span></div><div class="kv"><span>Notes</span><span>${esc(p.notes)}</span></div><div class="kv"><span>Phone</span><span>${esc(p.phone)}</span></div><div class="kv"><span>Location</span><span class="mono">${disp.lat.toFixed(6)}, ${disp.lon.toFixed(6)}</span></div>`;
+      $("pMap").href=`https://www.google.com/maps/dir/?api=1&destination=${disp.lat},${disp.lon}`;
+      $("pop").classList.add("on");
+    }
+  }
+}
+
+function startApp(){
+  $("loginView").style.display="none";$("appView").style.display="block";
+  $("tTitle").textContent="T"+tid+" · "+(tid===1?"TEAM ALPHA":"TEAM BRAVO");
+  if(!map){
+    map=L.map("tmap",{zoomControl:false}).setView([13.134691,77.568342],15);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,className:"dark-tiles"}).addTo(map);
+    layer=L.layerGroup().addTo(map);
+  }
+  mq=mqtt.connect("wss://broker.hivemq.com:8884/mqtt");
+  mq.on("connect",()=>{$("cStat").innerHTML='<span style="color:var(--gr)">Cloud: LIVE</span>';mq.subscribe(TOPIC+"/team/"+tid)});
+  mq.on("offline",()=>{$("cStat").textContent="Cloud: offline"});
+  mq.on("message",(tp,payload)=>{try{state=JSON.parse(payload.toString());renderMission()}catch(e){}});
+}
+
+if(tid===1||tid===2)startApp();else $("loginView").style.display="block";
+</script></body></html>
