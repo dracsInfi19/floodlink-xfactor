@@ -126,9 +126,9 @@ function startApp(){
     layer=L.layerGroup().addTo(map);
   }
   mq=mqtt.connect("wss://broker.hivemq.com:8884/mqtt");
-  mq.on("connect",()=>{$("cStat").innerHTML='<span style="color:var(--gr)">Cloud: LIVE</span>';mq.subscribe(TOPIC+"/team/"+tid)});
+  mq.on("connect",()=>{$("cStat").innerHTML='<span style="color:var(--gr)">Cloud: LIVE</span>';mq.subscribe(TOPIC+"/team/"+tid);mq.publish(TOPIC+"/team-status",JSON.stringify({action:"sync"}))});
   mq.on("offline",()=>{$("cStat").textContent="Cloud: offline"});
-  mq.on("message",(tp,payload)=>{try{state=JSON.parse(payload.toString());renderMission()}catch(e){}});
+  mq.on("message",(tp,payload)=>{const raw=payload.toString();if(!raw)return;try{state=JSON.parse(raw);renderMission()}catch(e){}});
 }
 
 if(tid===1||tid===2)startApp();else $("loginView").style.display="block";
