@@ -27,7 +27,7 @@ input,select{width:100%;padding:10px;border-radius:9px;border:1px solid var(--bd
 </div>
 <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 <script>
-const $=id=>document.getElementById(id),TOPIC="floodlink/xfactor2026/node3";
+const $=id=>document.getElementById(id),TOPIC="floodlink/xfactor_v2/node3";
 const mq=mqtt.connect("wss://broker.hivemq.com:8884/mqtt");
 mq.on("connect",()=>{$("st").innerHTML='<span style="color:var(--gr)">Cloud: LIVE</span>'});
 mq.on("offline",()=>{$("st").textContent="Cloud: offline"});

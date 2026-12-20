@@ -57,7 +57,7 @@ button.on{background:var(--gr);border-color:var(--gr);color:#04141a}button.red{b
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 <script>
-const $=id=>document.getElementById(id),TOPIC="floodlink/xfactor2026";
+const $=id=>document.getElementById(id),TOPIC="floodlink/xfactor_v2";
 const CAUSE={medical:"Medical emergency",trapped:"Trapped, cannot evacuate",supplies:"Needs food / water supplies",fall:"Unusual movement / Sudden fall"};
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let tid=parseInt(new URLSearchParams(location.search).get("id"))||parseInt(localStorage.getItem("fl_tid"))||0;
