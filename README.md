@@ -1,42 +1,90 @@
-# FloodLink: Gods Hand Gateway Dashboard and Rescue Team App
+<div align="center">
 
-Web interface for the [Gods Hand](https://github.com/dracsInfi19/Gods-Hand) SOS mesh: a gateway dashboard that receives SOS data over USB serial, ranks incidents and assigns rescue teams, with a phone view for each team.
+# FloodLink
 
-## Components
+### Offline SOS mesh and rescue dispatch for flood response
 
-| File | Function |
-|:---|:---|
-| `index.html` | Gateway dashboard: live map, SOS priority queue, incident records, rescue-team assignment |
-| `team.html` | Rescue team phone view: assigned incidents, dispatch alert, availability toggle, navigation link |
-| `node3.html` | Phone-based SOS node |
+![ESP32](https://img.shields.io/badge/ESP32-Arduino-00979D?logo=espressif&logoColor=white)
+![Radio](https://img.shields.io/badge/Radio-ESP--NOW%20(LoRa%20emulation)-orange)
+![Dashboard](https://img.shields.io/badge/Dashboard-Web%20Serial%20%2B%20Leaflet-22d3ee)
+![Sync](https://img.shields.io/badge/Sync-MQTT%20over%20WebSocket-660066)
+![Event](https://img.shields.io/badge/CircuitX%202026-Grand%20Finale-34d399)
 
-## Data path
+</div>
 
-```mermaid
-flowchart LR
-    N["SOS nodes"] -- "ESP-NOW (LoRa emulation)" --> G["Gateway board"]
-    G -- "USB serial, 115200 baud" --> D["Dashboard"]
-    D <-- "MQTT over WebSocket" --> T["Team phones"]
-    P["Phone node"] -- "MQTT" --> D
-```
+FloodLink transmits SOS alerts from wearable ESP32 nodes to a gateway without cellular coverage, ranks each incident with a transparent priority score, and assigns rescue teams. It was developed by team **Triple Helix** for the CircuitX 16-hour hackathon (IEEE CASS and IEEE PES, BMSITM, 19–20 December 2026). It extends the [Gods Hand](https://github.com/dracsInfi19/Gods-Hand) project.
 
 ## Features
 
-- Priority score from SOS cause, vulnerability flags, repeated presses and battery level
-- Decision levels: DISPATCH (80 and above), PRIORITY (50 to 79), MONITOR (below 50)
-- Assignment in priority order to the nearest available team with free capacity
-- Mesh relay demonstration: block the direct link of node 2 and route through node 1
-- Simulated three-cluster scenario for use without hardware
+| Area | Function |
+|:---|:---|
+| SOS trigger | 3 s button hold, or MPU-6050 free-fall and impact detection |
+| False-alarm control | 10 s cancel window before transmission; cancel after transmission |
+| Status updates | 1, 2 or 3 clicks: medical, trapped, food and water |
+| Incident record | Person profile stored on the node and sent with the SOS |
+| Triage | Score from 0 to 99 with an on-screen rule breakdown |
+| Dispatch | Priority-ordered assignment to the nearest team with free capacity |
+| Field view | Team phone page with alert, availability toggle and navigation link |
+| Hardware-free test | Three simulated SOS clusters and a phone-based SOS node |
 
-## Usage
+## Architecture
 
-1. Serve the folder over HTTPS or localhost, for example `python -m http.server 8000`.
-2. Open `index.html` in Chrome or Edge (Web Serial is required for the gateway connection).
-3. Select **Connect gateway**, or use **Rescue Teams → Demo: 3 SOS Clusters**.
-4. Open `team.html` on a phone and select a team.
+```mermaid
+flowchart LR
+    N1["SOS node 1<br/>ESP32"] -- "ESP-NOW" --> G["Gateway<br/>ESP32"]
+    N2["SOS node 2<br/>ESP32"] -- "ESP-NOW" --> G
+    G -- "USB serial, JSON" --> D["Dashboard<br/>index.html"]
+    D <-- "MQTT" --> T["Team phones<br/>team.html"]
+    P["Phone node<br/>node3.html"] -- "MQTT" --> D
+```
+
+## Repository layout
+
+| Path | Content |
+|:---|:---|
+| `index.html` | Gateway dashboard |
+| `team.html` | Rescue team phone view |
+| `node3.html` | Phone-based SOS node |
+| `firmware/gateway` | Gateway receiver, serial JSON output |
+| `firmware/node1_sos`, `firmware/node2_sos` | SOS node sketches |
+| [`docs/HARDWARE.md`](docs/HARDWARE.md) | Parts, wiring, flashing and controls |
+| [`docs/PROTOCOL.md`](docs/PROTOCOL.md) | Radio packets, serial JSON and MQTT topics |
+| [`docs/TRIAGE.md`](docs/TRIAGE.md) | Priority scoring and team assignment |
+| [`docs/STATUS.md`](docs/STATUS.md) | Implementation status and roadmap |
+
+## Quick start
+
+**Without hardware**
+
+```bash
+git clone https://github.com/dracsInfi19/floodlink-xfactor.git
+cd floodlink-xfactor
+python -m http.server 8000
+```
+
+1. Open `http://localhost:8000` in Chrome or Edge.
+2. Select **Rescue Teams → Demo: 3 SOS Clusters**.
+3. Open `team.html` and select a team. An internet connection is required for map tiles and MQTT.
+
+**With hardware**
+
+1. Flash the gateway and node sketches (see [hardware guide](docs/HARDWARE.md)).
+2. Close the Arduino Serial Monitor.
+3. On the dashboard, select **Connect gateway** and choose the serial port.
+4. Hold a node button for 3 s.
 
 ## Limitations
 
-- The radio link is emulated over ESP-NOW; it is not a LoRa range or performance measurement.
-- Team synchronization uses a public MQTT broker without authentication. Do not enter real personal data.
-- Team distances are straight-line, not road or water routes.
+- The radio link is ESP-NOW and stands in for LoRa. No LoRa range or performance has been measured.
+- The firmware in this repository does not relay packets between nodes. The **Block N2 Direct** control requires relay firmware that is not included.
+- MQTT uses a public broker without authentication or encryption. Use demo data only.
+- ESP-NOW traffic, including profile data, is unencrypted.
+- Team distance is straight-line, not a road or water route.
+
+This is a hackathon prototype and is not suitable for real emergency use.
+
+## Team Triple Helix
+
+Adarsh S Vajrawad (team lead) · Nithin Kumar S L · Samrudh Gowda S
+
+Cambridge Institute of Technology, K.R. Puram, Bengaluru
